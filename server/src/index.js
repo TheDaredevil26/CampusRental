@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
 import prisma from './prisma.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import passport from './config/passport.js';
 
 // Import routes
 import authRouter from './modules/auth/auth.routes.js';
@@ -26,6 +27,7 @@ app.use(cors({
 }));
 app.use(express.json());
 app.use(cookieParser());
+app.use(passport.initialize());
 
 // Base health check
 app.get('/api/health', (req, res) => {

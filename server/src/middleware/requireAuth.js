@@ -35,6 +35,12 @@ export const requireAuth = async (req, res, next) => {
       return res.status(403).json({ error: 'Your account is deactivated.' });
     }
 
+    // JWT Identity Refresh: Match static emails against request headers if present
+    const headerEmail = req.headers['x-user-email'] || req.headers['x-user-personal-email'] || req.headers['x-user-college-email'];
+    if (headerEmail && headerEmail.toLowerCase() !== user.personal_email.toLowerCase() && (!user.college_email || headerEmail.toLowerCase() !== user.college_email.toLowerCase())) {
+      return res.status(403).json({ error: 'Identity verification failed: headers do not match secure token identity.' });
+    }
+
     // Attach user to request
     req.user = user;
     next();

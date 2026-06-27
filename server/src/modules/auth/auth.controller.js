@@ -10,7 +10,6 @@ const COOKIE_OPTIONS = {
 
 export const getMe = async (req, res, next) => {
   try {
-    // req.user is set by requireAuth middleware
     res.status(200).json({ user: req.user });
   } catch (error) {
     next(error);
@@ -43,7 +42,6 @@ export const verifyCollege = async (req, res, next) => {
   }
 };
 
-// Dev login fallback for testing
 export const devLogin = async (req, res, next) => {
   try {
     const { email, name, gradYear } = req.body;
@@ -61,11 +59,10 @@ export const devLogin = async (req, res, next) => {
       token
     });
   } catch (error) {
-    next(error);
+    res.status(400).json({ error: error.message });
   }
 };
 
-// Passport Google OAuth callbacks (standard Express route handlers)
 export const googleCallback = async (req, res, next) => {
   try {
     if (!req.user) {
@@ -75,7 +72,6 @@ export const googleCallback = async (req, res, next) => {
     const token = authService.generateToken(req.user);
     res.cookie('token', token, COOKIE_OPTIONS);
 
-    // Redirect to frontend
     res.redirect(`${process.env.CLIENT_URL || 'http://localhost:5173'}/dashboard`);
   } catch (error) {
     next(error);
@@ -90,12 +86,13 @@ export const getUserProfile = async (req, res, next) => {
         id: true,
         name: true,
         avatar_url: true,
-        grad_year: true,
-        college_verified: true,
         lender_score: true,
         taker_score: true,
         created_at: true,
-        institution: true
+        college_verified: true,
+        institution: {
+          select: { name: true }
+        }
       }
     });
 
@@ -109,3 +106,42 @@ export const getUserProfile = async (req, res, next) => {
   }
 };
 
+// Onboarding page complete logic
+export const completeOnboarding = async (req, res, next) => {
+  try {
+    const { name, gradYear, institutionId } = req.body;
+    if (!name || !gradYear || !institutionId) {
+      return res.status(400).json({ error: 'Name, graduation year, and institution selection are required.' });
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: req.user.id },
+      data: {
+        name,
+        grad_year: parseInt(gradYear),
+        institution_id: institutionId,
+        profile_completed: true
+      },
+      include: { institution: true }
+    });
+
+    res.status(200).json({
+      message: 'Onboarding data saved successfully.',
+      user: updatedUser
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Fetch available institutions list
+export const getInstitutions = async (req, res, next) => {
+  try {
+    const institutions = await prisma.institution.findMany({
+      orderBy: { name: 'asc' }
+    });
+    res.status(200).json({ institutions });
+  } catch (error) {
+    next(error);
+  }
+};

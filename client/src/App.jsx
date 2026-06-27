@@ -13,6 +13,7 @@ import CreateListing from './pages/CreateListing.jsx';
 import MyRentals from './pages/MyRentals.jsx';
 import RentalDetail from './pages/RentalDetail.jsx';
 import Profile from './pages/Profile.jsx';
+import Onboarding from './pages/Onboarding.jsx';
 
 const queryClient = new QueryClient();
 
@@ -131,6 +132,11 @@ const ProtectedRoute = ({ children }) => {
 
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // Enforce profile onboarding check
+  if (!user.profile_completed && location.pathname !== '/onboarding') {
+    return <Navigate to="/onboarding" replace />;
   }
 
   return children;
@@ -292,6 +298,11 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/onboarding" element={
+              <ProtectedRoute>
+                <Onboarding />
+              </ProtectedRoute>
+            } />
             <Route path="*" element={
               <ProtectedRoute>
                 <MainLayout />

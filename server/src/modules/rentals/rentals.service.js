@@ -37,6 +37,14 @@ export const createRequest = async (takerId, listingId, requestedFrom, requested
       // Postgres row-level lock (FOR UPDATE)
       const listing = await lockListingRow(tx, listingId);
 
+      const taker = await tx.user.findUnique({
+        where: { id: takerId }
+      });
+
+      if (listing.institution_id !== taker.institution_id) {
+        throw new Error('Tenant Boundary Mismatch: You cannot borrow items from another college campus.');
+      }
+
       if (listing.status !== 'active') {
         throw new Error('This listing is not currently available for rent.');
       }

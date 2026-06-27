@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../App.jsx';
-import { Search, SlidersHorizontal, Info, ShieldCheck, Tag, Clock, ArrowRight, DollarSign, Plus, Eye, BarChart } from 'lucide-react';
+import { Search, SlidersHorizontal, Info, ShieldCheck, Tag, Clock, ArrowRight, DollarSign, Plus, Eye, BarChart, XOctagon } from 'lucide-react';
 import api from '../api.js';
 
 export default function Dashboard() {
   const { user, mode } = useAuth();
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [canHandoffIn, setCanHandoffIn] = useState('');
@@ -40,9 +41,24 @@ export default function Dashboard() {
     enabled: !!user?.college_verified && !isRentMode
   });
 
+  // Close/Pause listing mutation
+  const closeListingMutation = useMutation({
+    mutationFn: async (id) => {
+      const res = await api.patch(`/listings/${id}/close`);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['listings']);
+      alert('Listing status successfully updated to PAUSED.');
+    },
+    onError: (err) => {
+      alert(err.response?.data?.error || 'Failed to terminate listing. There may be active rentals bound.');
+    }
+  });
+
   const categories = [
     { value: '', label: 'All Items' },
-    { value: 'heavy_electronics', label: 'Heavy Electronics' },
+    { value: 'heavy_electronics', label: 'Heavy Electronics (Deposit)' },
     { value: 'light_electronics', label: 'Light Electronics' },
     { value: 'stationery', label: 'Stationery' },
     { value: 'miscellaneous', label: 'Miscellaneous' }
@@ -90,25 +106,25 @@ export default function Dashboard() {
   return (
     <div className="space-y-8 reveal-in">
       {/* Subheader Title */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-[#EAE6DF]">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-6 border-b border-[#EAE6DF] text-left">
         <div>
           <h1 className="text-4xl font-black text-slate-900 tracking-tight font-outfit">
             {isRentMode ? 'Campus Marketplace' : 'Lender Workspace'}
           </h1>
-          <p className="text-xs text-slate-500 font-semibold mt-1 flex items-center gap-1.5">
+          <p className="text-sm text-slate-500 font-semibold mt-1 flex items-center gap-1.5">
             <ShieldCheck size={14} className="text-[#005C53]" />
             Sharing for: <span className="font-bold text-slate-800">{user?.institution?.name}</span>
           </p>
         </div>
         <div>
           {isRentMode ? (
-            <span className="text-xs font-bold text-[#005C53] bg-[#8DE4B1]/20 px-3.5 py-1.5 rounded-full border border-[#8DE4B1]/40 uppercase tracking-wider">
+            <span className="text-sm font-bold text-[#005C53] bg-[#8DE4B1]/20 px-3.5 py-1.5 rounded-full border border-[#8DE4B1]/40 uppercase tracking-wider">
               Renting Context Active
             </span>
           ) : (
             <Link
               to="/create-listing"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#1E5631] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#143d22] shadow transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#1E5631] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#143d22] shadow transition-colors"
             >
               <Plus size={16} />
               List New Item
@@ -132,12 +148,12 @@ export default function Dashboard() {
                   placeholder="What are you looking to borrow today?"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-3.5 pl-10 pr-4 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-[#005C53] focus:ring-1 focus:ring-[#005C53] focus:outline-none transition-all"
+                  className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-3.5 pl-10 pr-4 text-sm font-semibold text-slate-800 placeholder-slate-400 focus:border-[#005C53] focus:ring-1 focus:ring-[#005C53] focus:outline-none transition-all"
                 />
               </div>
               <button
                 onClick={() => setShowFilters(!showFilters)}
-                className={`flex items-center gap-2 rounded-2xl border border-[#EAE6DF] bg-white px-5 text-xs font-bold transition-all ${showFilters ? 'text-[#005C53] border-[#005C53]/50 bg-[#8DE4B1]/10' : 'text-slate-600 hover:bg-[#F6F3EC]'}`}
+                className={`flex items-center gap-2 rounded-2xl border border-[#EAE6DF] bg-white px-5 text-sm font-bold transition-all ${showFilters ? 'text-[#005C53] border-[#005C53]/50 bg-[#8DE4B1]/10' : 'text-slate-600 hover:bg-[#F6F3EC]'}`}
               >
                 <SlidersHorizontal size={16} />
                 Filters
@@ -150,7 +166,7 @@ export default function Dashboard() {
                 <button
                   key={cat.value}
                   onClick={() => setCategory(cat.value)}
-                  className={`rounded-full px-4.5 py-2 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap transition-all border ${
+                  className={`rounded-full px-4.5 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all border ${
                     category === cat.value
                       ? 'bg-[#005C53] text-white border-[#005C53] shadow-sm'
                       : 'bg-white text-slate-600 border-[#EAE6DF] hover:border-slate-400 hover:text-slate-900'
@@ -164,7 +180,7 @@ export default function Dashboard() {
             {showFilters && (
               <div className="rounded-2xl border border-[#EAE6DF] bg-[#F6F3EC]/50 p-6 space-y-4">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
                     Maximum Handoff Window (Hours)
                   </label>
                   <div className="flex items-center gap-4 mt-2">
@@ -176,13 +192,13 @@ export default function Dashboard() {
                       onChange={(e) => setCanHandoffIn(e.target.value)}
                       className="flex-1 accent-[#005C53]"
                     />
-                    <span className="text-xs font-bold text-slate-700 min-w-16">
+                    <span className="text-sm font-bold text-slate-700 min-w-16">
                       {canHandoffIn ? `${canHandoffIn} hrs` : 'Any time'}
                     </span>
                     {canHandoffIn && (
                       <button 
                         onClick={() => setCanHandoffIn('')}
-                        className="text-[10px] text-red-600 font-bold hover:underline"
+                        className="text-xs text-red-600 font-bold hover:underline"
                       >
                         Reset
                       </button>
@@ -224,7 +240,7 @@ export default function Dashboard() {
                         No image
                       </div>
                     )}
-                    <span className="absolute top-3 right-3 rounded-full bg-white/90 backdrop-blur-md px-2.5 py-1 text-[9px] font-bold text-[#005C53] uppercase border border-[#EAE6DF]">
+                    <span className="absolute top-3 right-3 rounded-full bg-white/90 backdrop-blur-md px-2.5 py-1 text-xs font-bold text-[#005C53] uppercase border border-[#EAE6DF]">
                       {listing.category.replace('_', ' ')}
                     </span>
                   </div>
@@ -234,22 +250,22 @@ export default function Dashboard() {
                       <h3 className="text-base font-extrabold text-slate-900 group-hover:text-[#005C53] transition-colors font-outfit line-clamp-1">
                         {listing.title}
                       </h3>
-                      <p className="text-xs text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-sm text-slate-500 mt-1 line-clamp-2 leading-relaxed">
                         {listing.description || 'No description provided.'}
                       </p>
                     </div>
 
                     <div className="flex items-center justify-between border-t border-[#EAE6DF] pt-4">
                       <div>
-                        <span className="text-[9px] text-slate-400 uppercase font-bold">Price</span>
+                        <span className="text-xs text-slate-400 uppercase font-bold">Price</span>
                         <div className="text-base font-black text-slate-900 mt-0.5">
-                          ₹{listing.rent_price} <span className="text-[10px] font-bold text-slate-400">/ {listing.rent_unit === 'per_hour' ? 'hr' : 'day'}</span>
+                          ₹{listing.rent_price} <span className="text-xs font-bold text-slate-400">/ {listing.rent_unit === 'per_hour' ? 'hr' : 'day'}</span>
                         </div>
                       </div>
 
                       <div className="text-right">
-                        <span className="text-[9px] text-slate-400 uppercase font-bold">Lender Trust</span>
-                        <div className="inline-flex items-center gap-1 text-[10px] font-bold text-[#D1A153] bg-[#D1A153]/10 px-2 py-0.5 rounded-full mt-0.5">
+                        <span className="text-xs text-slate-400 uppercase font-bold">Lender Trust</span>
+                        <div className="inline-flex items-center gap-1 text-xs font-bold text-[#D1A153] bg-[#D1A153]/10 px-2 py-0.5 rounded-full mt-0.5">
                           ★ {listing.owner?.lender_score ? Number(listing.owner.lender_score).toFixed(1) : '5.0'}
                         </div>
                       </div>
@@ -266,29 +282,29 @@ export default function Dashboard() {
       {!isRentMode && (
         <div className="space-y-8">
           {/* Analytics Snapshot Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-6 text-left">
             <div className="bg-white border border-[#EAE6DF] rounded-3xl p-5 shadow-sm space-y-2">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Total Listings</span>
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Listings</span>
               <p className="text-3xl font-black text-slate-900 font-outfit">{lenderListings.length}</p>
             </div>
             <div className="bg-white border border-[#EAE6DF] rounded-3xl p-5 shadow-sm space-y-2">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Items Active</span>
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Items Active</span>
               <p className="text-3xl font-black text-slate-900 font-outfit">
                 {lenderListings.filter((l) => l.status === 'active').length}
               </p>
             </div>
             <div className="bg-white border border-[#EAE6DF] rounded-3xl p-5 shadow-sm space-y-2">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Lent Earnings</span>
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Lent Earnings</span>
               <p className="text-3xl font-black text-[#1E5631] font-outfit">₹{totalEarned}</p>
             </div>
             <div className="bg-white border border-[#EAE6DF] rounded-3xl p-5 shadow-sm space-y-2">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Held in Escrow</span>
+              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Held in Escrow</span>
               <p className="text-3xl font-black text-[#D1A153] font-outfit">₹{pendingEscrow}</p>
             </div>
           </div>
 
           {/* List and Escrow Tracker */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 text-left">
             {/* Left list table */}
             <div className="lg:col-span-8 space-y-4">
               <h3 className="text-lg font-bold text-slate-900 font-outfit">My Active Listings</h3>
@@ -306,8 +322,8 @@ export default function Dashboard() {
               ) : (
                 <div className="bg-white border border-[#EAE6DF] rounded-3xl overflow-hidden shadow-sm">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-[#F6F3EC] border-b border-[#EAE6DF] uppercase text-[9px] font-bold text-slate-500">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-[#F6F3EC] border-b border-[#EAE6DF] uppercase text-xs font-bold text-slate-500">
                         <tr>
                           <th className="p-4">Item</th>
                           <th className="p-4">Rate</th>
@@ -321,19 +337,28 @@ export default function Dashboard() {
                             <td className="p-4 font-bold text-slate-800">{listing.title}</td>
                             <td className="p-4 text-slate-600">₹{listing.rent_price} / {listing.rent_unit === 'per_hour' ? 'hr' : 'day'}</td>
                             <td className="p-4">
-                              <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                              <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${
                                 listing.status === 'active' ? 'bg-[#8DE4B1]/20 text-[#1E5631]' : 'bg-amber-100 text-amber-700'
                               }`}>
                                 {listing.status}
                               </span>
                             </td>
-                            <td className="p-4 text-right">
+                            <td className="p-4 text-right flex items-center justify-end gap-3.5">
                               <Link
                                 to={`/listing/${listing.id}`}
                                 className="inline-flex items-center gap-1 font-bold text-[#1E5631] hover:underline"
                               >
-                                View <Eye size={12} />
+                                View <Eye size={14} />
                               </Link>
+                              {listing.status === 'active' && (
+                                <button
+                                  onClick={() => closeListingMutation.mutate(listing.id)}
+                                  disabled={closeListingMutation.isPending}
+                                  className="inline-flex items-center gap-0.5 text-xs font-bold text-red-600 hover:text-red-800 disabled:opacity-50"
+                                >
+                                  Close
+                                </button>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -350,19 +375,19 @@ export default function Dashboard() {
               
               <div className="bg-white border border-[#EAE6DF] rounded-3xl p-5 shadow-sm space-y-3 max-h-96 overflow-y-auto">
                 {(ledgerData || []).filter((tx) => tx.payee_id === user.id).length === 0 ? (
-                  <p className="text-xs text-slate-400 text-center py-8">No payout transactions recorded.</p>
+                  <p className="text-sm text-slate-400 text-center py-8">No payout transactions recorded.</p>
                 ) : (
                   (ledgerData || [])
                     .filter((tx) => tx.payee_id === user.id)
                     .map((tx) => (
-                      <div key={tx.id} className="rounded-2xl border border-[#EAE6DF] p-3 text-xs bg-[#FDFBF7] flex justify-between items-center">
+                      <div key={tx.id} className="rounded-2xl border border-[#EAE6DF] p-3 text-sm bg-[#FDFBF7] flex justify-between items-center">
                         <div>
                           <span className="font-bold text-slate-800 capitalize">{tx.type.replace('_', ' ')}</span>
-                          <span className="block text-[9px] text-slate-400 mt-0.5">ID: {tx.id.slice(0, 8)}</span>
+                          <span className="block text-xs text-slate-400 mt-0.5">ID: {tx.id.slice(0, 8)}</span>
                         </div>
                         <div className="text-right">
                           <span className="font-black text-slate-900">₹{tx.amount}</span>
-                          <span className={`block text-[9px] font-bold uppercase mt-0.5 ${
+                          <span className={`block text-xs font-bold uppercase mt-0.5 ${
                             tx.status === 'COMPLETED' ? 'text-[#1E5631]' : 'text-[#D1A153]'
                           }`}>
                             {tx.status}

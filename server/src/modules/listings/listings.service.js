@@ -10,6 +10,12 @@ export const createListing = async (userId, data) => {
     throw new Error('You must verify your college email before listing items.');
   }
 
+  const declaredValNumeric = parseFloat(data.declaredValue);
+  if (data.category === 'heavy_electronics' && declaredValNumeric < 5000) {
+    throw new Error('Declared value for heavy electronics must be at least ₹5,000.');
+  }
+  const finalCategory = data.category;
+
   // 2. Create the listing
   const listing = await prisma.listing.create({
     data: {
@@ -17,9 +23,9 @@ export const createListing = async (userId, data) => {
       institution_id: user.institution_id,
       title: data.title,
       description: data.description,
-      category: data.category,
-      declared_value: data.declaredValue,
-      rent_price: data.rentPrice,
+      category: finalCategory,
+      declared_value: declaredValNumeric,
+      rent_price: parseFloat(data.rentPrice),
       rent_unit: data.rentUnit || 'per_day',
       availability_from: new Date(data.availabilityFrom),
       availability_to: new Date(data.availabilityTo),
@@ -92,7 +98,7 @@ export const getListings = async (institutionId, filters = {}) => {
   return listings;
 };
 
-export const getListingById = async (id) => {
+export const getListingById = async (id, userInstitutionId) => {
   const listing = await prisma.listing.findUnique({
     where: { id },
     include: {
@@ -109,8 +115,11 @@ export const getListingById = async (id) => {
     }
   });
 
-  if (!listing || listing.status === 'deleted') {
-    throw new Error('Listing not found.');
+  // Strict Tenant isolation: If listing is from different campus, return 404
+  if (!listing || listing.status === 'deleted' || listing.institution_id !== userInstitutionId) {
+    const error = new Error('Listing not found.');
+    error.status = 404;
+    throw error;
   }
 
   return listing;
@@ -122,28 +131,38 @@ export const updateListing = async (id, userId, data) => {
   });
 
   if (!listing || listing.status === 'deleted') {
-    throw new Error('Listing not found.');
+    const error = new Error('Listing not found.');
+    error.status = 404;
+    throw error;
   }
 
   if (listing.owner_id !== userId) {
-    throw new Error('Not authorized to modify this listing.');
+    const error = new Error('Not authorized to modify this listing.');
+    error.status = 403;
+    throw error;
   }
+
+  const declaredValNumeric = parseFloat(data.declaredValue);
+  if (data.category === 'heavy_electronics' && declaredValNumeric < 5000) {
+    throw new Error('Declared value for heavy electronics must be at least ₹5,000.');
+  }
+  const finalCategory = data.category;
 
   return await prisma.listing.update({
     where: { id },
     data: {
       title: data.title,
       description: data.description,
-      category: data.category,
-      declared_value: data.declaredValue,
-      rent_price: data.rentPrice,
+      category: finalCategory,
+      declared_value: declaredValNumeric,
+      rent_price: parseFloat(data.rentPrice),
       rent_unit: data.rentUnit,
       availability_from: data.availabilityFrom ? new Date(data.availabilityFrom) : undefined,
       availability_to: data.availabilityTo ? new Date(data.availabilityTo) : undefined,
       can_handoff_in: data.canHandoffIn ? parseInt(data.canHandoffIn) : undefined,
       constraints: data.constraints,
       photos: data.photos,
-      status: data.status // allow pausing / activating
+      status: data.status
     }
   });
 };
@@ -154,16 +173,60 @@ export const deleteListing = async (id, userId) => {
   });
 
   if (!listing) {
-    throw new Error('Listing not found.');
+    const error = new Error('Listing not found.');
+    error.status = 404;
+    throw error;
   }
 
   if (listing.owner_id !== userId) {
-    throw new Error('Not authorized to delete this listing.');
+    const error = new Error('Not authorized to delete this listing.');
+    error.status = 403;
+    throw error;
   }
 
   // Soft delete
   return await prisma.listing.update({
     where: { id },
     data: { status: 'deleted' }
+  });
+};
+
+// Toggle Listing state to Closed (Paused)
+export const closeListing = async (id, userId) => {
+  const listing = await prisma.listing.findUnique({
+    where: { id }
+  });
+
+  if (!listing || listing.status === 'deleted') {
+    const error = new Error('Listing not found.');
+    error.status = 404;
+    throw error;
+  }
+
+  if (listing.owner_id !== userId) {
+    const error = new Error('Not authorized to close this listing.');
+    error.status = 403;
+    throw error;
+  }
+
+  // Check for any active requests or rentals
+  const activeRentalsCount = await prisma.rental.count({
+    where: {
+      listing_id: id,
+      status: {
+        in: ['requested', 'confirmed', 'handed_off', 'active', 'return_pending', 'disputed']
+      }
+    }
+  });
+
+  if (activeRentalsCount > 0) {
+    const error = new Error('Cannot close listing: item is currently bound to active requests or rentals.');
+    error.status = 400;
+    throw error;
+  }
+
+  return await prisma.listing.update({
+    where: { id },
+    data: { status: 'paused' }
   });
 };
