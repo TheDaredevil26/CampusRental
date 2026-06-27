@@ -90,13 +90,15 @@ export const getUserProfile = async (req, res, next) => {
         taker_score: true,
         created_at: true,
         college_verified: true,
+        institution_id: true,
         institution: {
           select: { name: true }
         }
       }
     });
 
-    if (!user) {
+    // Enforce strict campus tenant boundary
+    if (!user || user.institution_id !== req.user.institution_id) {
       return res.status(404).json({ error: 'User not found.' });
     }
 
