@@ -188,17 +188,7 @@ const MainLayout = () => {
               </button>
             </div>
 
-            {/* SSE Live Status Indicator */}
-            {sseConnected ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-600 uppercase tracking-wider">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                Live Connection
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-bold text-amber-600 uppercase tracking-wider">
-                Connecting
-              </span>
-            )}
+
 
             {/* Notification Bell */}
             <div className="relative">

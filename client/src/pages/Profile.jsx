@@ -8,14 +8,14 @@ import api from '../api.js';
 const TrustRing = ({ score = 5.0, label, color = '#005C53' }) => {
   const rating = Number(score) || 5.0;
   const percentage = (rating / 5) * 100;
-  const radius = 50;
-  const stroke = 8;
+  const radius = 65;
+  const stroke = 10;
   const normalizedRadius = radius - stroke * 2;
   const circumference = normalizedRadius * 2 * Math.PI;
   const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
   return (
-    <div className="flex flex-col items-center justify-center p-4 bg-white border border-[#EAE6DF] rounded-3xl shadow-sm space-y-3">
+    <div className="flex flex-col items-center justify-center p-6 bg-white border border-[#EAE6DF] rounded-3xl shadow-sm space-y-4">
       <div className="relative flex items-center justify-center">
         <svg
           height={radius * 2}
@@ -45,11 +45,11 @@ const TrustRing = ({ score = 5.0, label, color = '#005C53' }) => {
             className="transition-all duration-1000 ease-out"
           />
         </svg>
-        <span className="absolute text-lg font-black text-slate-900 font-outfit">
+        <span className="absolute text-2xl font-black text-slate-900 font-outfit">
           {rating.toFixed(2)}
         </span>
       </div>
-      <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{label}</span>
+      <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">{label}</span>
     </div>
   );
 };
@@ -121,18 +121,18 @@ export default function Profile() {
 
             <div className="space-y-4">
               <div>
-                <span className="text-[9px] text-slate-400 font-bold uppercase">Name</span>
-                <p className="text-base font-bold text-slate-800 font-outfit">{user?.name}</p>
+                <span className="text-xs text-slate-400 font-bold uppercase">Name</span>
+                <p className="text-lg font-bold text-slate-800 font-outfit">{user?.name}</p>
               </div>
 
               <div>
-                <span className="text-[9px] text-slate-400 font-bold uppercase">Bypass Email</span>
-                <p className="text-xs text-slate-600 font-mono font-semibold">{user?.personal_email}</p>
+                <span className="text-xs text-slate-400 font-bold uppercase">Bypass Email</span>
+                <p className="text-sm text-slate-600 font-mono font-semibold">{user?.personal_email}</p>
               </div>
 
               <div>
-                <span className="text-[9px] text-slate-400 font-bold uppercase">Graduation Year</span>
-                <p className="text-xs text-slate-700 font-bold flex items-center gap-1.5 mt-0.5">
+                <span className="text-xs text-slate-400 font-bold uppercase">Graduation Year</span>
+                <p className="text-sm text-slate-700 font-bold flex items-center gap-1.5 mt-0.5">
                   <GraduationCap size={16} className="text-[#005C53]" />
                   Class of {user?.grad_year}
                 </p>
@@ -145,13 +145,13 @@ export default function Profile() {
 
               {user?.college_verified ? (
                 <div className="rounded-2xl bg-[#8DE4B1]/10 border border-[#8DE4B1]/40 p-4 space-y-2">
-                  <div className="flex items-center gap-1.5 text-[#1E5631] font-bold text-xs uppercase">
+                  <div className="flex items-center gap-1.5 text-[#1E5631] font-bold text-sm uppercase">
                     <ShieldCheck size={16} /> Verified Campus Student
                   </div>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     College Email: <span className="font-mono text-slate-800 font-semibold">{user.college_email}</span>
                   </p>
-                  <p className="text-[10px] text-slate-600 font-bold">
+                  <p className="text-xs text-slate-600 font-bold">
                     Campus: {user.institution?.name}
                   </p>
                 </div>
@@ -220,14 +220,14 @@ export default function Profile() {
                 <p className="text-xs text-slate-400">No transaction records found.</p>
               ) : (
                 transactions.map((tx) => (
-                  <div key={tx.id} className="rounded-2xl border border-[#EAE6DF] bg-[#FDFBF7] p-4 flex justify-between items-center text-xs">
+                  <div key={tx.id} className="rounded-2xl border border-[#EAE6DF] bg-[#FDFBF7] p-4 flex justify-between items-center text-sm">
                     <div>
                       <span className="font-bold text-slate-800 capitalize">{tx.type.replace('_', ' ')}</span>
-                      <p className="text-slate-400 text-[10px] mt-1">Rental ID: {tx.rental_id.slice(0, 8)}</p>
+                      <p className="text-slate-400 text-xs mt-1">Rental ID: {tx.rental_id.slice(0, 8)}</p>
                     </div>
                     <div className="text-right">
                       <span className="font-black text-slate-900">₹{tx.amount}</span>
-                      <span className={`block text-[9px] font-bold uppercase mt-0.5 ${
+                      <span className={`block text-xs font-bold uppercase mt-0.5 ${
                         tx.status === 'COMPLETED' || tx.status === 'ESCROW_RELEASED' 
                           ? 'text-[#1E5631]' 
                           : tx.status === 'ESCROW_HELD' 
@@ -255,13 +255,13 @@ export default function Profile() {
                   <div key={r.id} className="border-b border-[#EAE6DF] pb-4 last:border-0 last:pb-0">
                     <div className="flex justify-between items-start">
                       <div className="flex items-center gap-2">
-                        <div className="h-6 w-6 rounded-full bg-[#F6F3EC] text-[9px] flex items-center justify-center text-slate-600 font-bold border border-[#EAE6DF]">
+                        <div className="h-6 w-6 rounded-full bg-[#F6F3EC] text-xs flex items-center justify-center text-slate-600 font-bold border border-[#EAE6DF]">
                           {r.reviewer?.name.charAt(0)}
                         </div>
-                        <span className="text-xs font-bold text-slate-800">{r.reviewer?.name}</span>
-                        <span className="text-[9px] bg-[#F6F3EC] px-2 py-0.5 rounded-full text-slate-500 font-bold capitalize">{r.role}</span>
+                        <span className="text-sm font-bold text-slate-800">{r.reviewer?.name}</span>
+                        <span className="text-xs bg-[#F6F3EC] px-2.5 py-0.5 rounded-full text-slate-500 font-bold capitalize">{r.role}</span>
                       </div>
-                      <span className="text-xs font-bold text-[#D1A153]">★ {r.score}</span>
+                      <span className="text-sm font-bold text-[#D1A153]">★ {r.score}</span>
                     </div>
                     <p className="text-xs text-slate-600 mt-2 italic leading-relaxed">"{r.comment || 'No comment provided.'}"</p>
                   </div>

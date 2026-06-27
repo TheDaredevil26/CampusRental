@@ -2,6 +2,16 @@
 
 @import "tailwindcss";
 
+html {
+  font-size: 18px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 20px;
+  }
+}
+
 :root {
   font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
   color-scheme: light;
@@ -106,3 +116,12 @@ body {
 
 .bg-warm-cream { background-color: #F6F3EC; }
 .border-warm-beige { border-color: #EAE6DF; }
+
+/* Typewriter Blinking Cursor */
+@keyframes blink {
+  50% { border-color: transparent }
+}
+.typewriter-cursor {
+  border-right: 3px solid #1E5631;
+  animation: blink 0.75s step-end infinite;
+}

@@ -9,6 +9,9 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   
+  // Auth view mode: 'login' or 'register'
+  const [authTab, setAuthTab] = useState('login');
+
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [gradYear, setGradYear] = useState('2028');
@@ -31,7 +34,7 @@ export default function Login() {
     return () => clearInterval(timer);
   }, []);
 
-  const handleDevLogin = async (e) => {
+  const handleDevAuthSubmit = async (e) => {
     e.preventDefault();
     if (!email) {
       setError('Please provide an email address.');
@@ -42,11 +45,17 @@ export default function Login() {
     setError('');
 
     try {
-      const res = await api.post('/auth/dev-login', { email, name, gradYear });
+      // In dev mode, we register and login via the dev-login endpoint
+      // Register just passes all parameters, login can pass defaults if needed
+      const res = await api.post('/auth/dev-login', { 
+        email, 
+        name: name || email.split('@')[0], 
+        gradYear: authTab === 'register' ? gradYear : '2028' 
+      });
       login(res.data.user);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err.response?.data?.error || 'Login failed. Please try again.');
+      setError(err.response?.data?.error || 'Authentication failed. Please verify credentials.');
     } finally {
       setIsSubmitting(false);
     }
@@ -54,18 +63,17 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen bg-[#FDFBF7] reveal-in font-plus-jakarta">
-      {/* Left Panel: Shifting campus testimonials */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[#005C53] text-white p-16 flex-col justify-between relative overflow-hidden">
-        {/* Abstract background decorative patterns */}
-        <div className="absolute top-0 right-0 h-96 w-96 rounded-full bg-emerald-500/10 blur-[100px] pointer-events-none"></div>
+      {/* Left Panel: Testimony banner */}
+      <div className="hidden lg:flex lg:w-1/2 bg-[#1E5631] text-white p-16 flex-col justify-between relative overflow-hidden">
+        <div className="absolute top-0 right-0 h-96 w-96 rounded-full bg-white/5 blur-[100px] pointer-events-none"></div>
         
         <div>
           <span className="text-xl font-bold tracking-tight text-white font-outfit">
-            Campus<span className="serif-title italic font-normal text-[#8DE4B1]">Rental</span>
+            Campus<span className="serif-title italic font-normal text-[#8DE4B1]">Rent</span>
           </span>
         </div>
 
-        <div className="space-y-6 max-w-lg">
+        <div className="space-y-6 max-w-lg text-left">
           <Quote size={40} className="text-[#8DE4B1]/40" />
           <div className="min-h-36 flex items-center">
             <p className="text-2xl font-semibold leading-relaxed serif-title italic transition-all duration-500">
@@ -83,31 +91,57 @@ export default function Login() {
           </div>
         </div>
 
-        <div className="text-xs text-[#8DE4B1]/60">
-          &copy; {new Date().getFullYear()} CampusRental. Secure sharing built for scale.
+        <div className="text-xs text-[#8DE4B1]/60 text-left">
+          &copy; 2026 CampusRent. Built for trust and peer safety.
         </div>
       </div>
 
-      {/* Right Panel: Clean minimalist Auth Card */}
+      {/* Right Panel: Auth Switcher Card */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-8 sm:p-12 md:p-16">
         <div className="w-full max-w-md space-y-8 bg-white border border-[#EAE6DF] rounded-3xl p-8 shadow-sm">
+          
           <div className="text-left space-y-2">
             <h2 className="text-3xl font-black text-slate-900 tracking-tight font-outfit">
-              Sign in to <span className="serif-title italic font-normal text-[#005C53]">Campus</span>
+              Welcome to <span className="serif-title italic font-normal text-[#1E5631]">CampusRent</span>
             </h2>
             <p className="text-xs text-slate-500 font-semibold">
-              Secure, peer-to-peer item sharing for verified students.
+              Log in to search listings, verify suffixes, and schedule handoffs.
             </p>
           </div>
 
           {error && (
-            <div className="rounded-2xl bg-red-50 border border-red-100 p-4 text-xs text-red-700 font-semibold">
+            <div className="rounded-2xl bg-red-50 border border-red-100 p-4 text-xs text-red-700 font-semibold text-left">
               {error}
             </div>
           )}
 
+          {/* Tab Switcher Indicator */}
+          <div className="relative flex rounded-full bg-[#F6F3EC] p-1 border border-[#EAE6DF] w-full">
+            <div 
+              className="absolute top-1 bottom-1 rounded-full bg-[#1E5631] transition-all duration-300 shadow-sm"
+              style={{
+                left: authTab === 'login' ? '4px' : '50%',
+                right: authTab === 'login' ? '50%' : '4px'
+              }}
+            ></div>
+            <button
+              type="button"
+              onClick={() => setAuthTab('login')}
+              className={`relative z-10 w-1/2 rounded-full py-2 text-xs font-bold text-center transition-colors focus:outline-none ${authTab === 'login' ? 'text-white' : 'text-slate-500 hover:text-slate-800'}`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuthTab('register')}
+              className={`relative z-10 w-1/2 rounded-full py-2 text-xs font-bold text-center transition-colors focus:outline-none ${authTab === 'register' ? 'text-white' : 'text-slate-500 hover:text-slate-800'}`}
+            >
+              Register
+            </button>
+          </div>
+
           <div className="space-y-6">
-            {/* Google OAuth Access */}
+            {/* Google Login Redirect */}
             <a
               href="/api/auth/google"
               className="flex w-full items-center justify-center gap-3 rounded-full bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow hover:bg-slate-800 transition-colors"
@@ -123,19 +157,19 @@ export default function Login() {
 
             <div className="relative flex items-center py-2">
               <div className="flex-grow border-t border-[#EAE6DF]"></div>
-              <span className="flex-shrink mx-4 text-[10px] uppercase tracking-wider text-slate-400 font-bold">Or use bypass login</span>
+              <span className="flex-shrink mx-4 text-[9px] uppercase tracking-wider text-slate-400 font-bold">Or Dev Bypass</span>
               <div className="flex-grow border-t border-[#EAE6DF]"></div>
             </div>
 
-            {/* Dev Bypass Forms */}
-            <form className="space-y-4 text-left" onSubmit={handleDevLogin}>
+            {/* Dev Login Form */}
+            <form className="space-y-4 text-left" onSubmit={handleDevAuthSubmit}>
               <div>
-                <label htmlFor="email" className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <label htmlFor="email" className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">
                   Email Address
                 </label>
                 <div className="relative mt-1">
                   <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                    <User size={14} />
+                    <User size={12} />
                   </span>
                   <input
                     id="email"
@@ -144,56 +178,60 @@ export default function Login() {
                     placeholder="student@iitb.ac.in"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-3 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#005C53] focus:ring-1 focus:ring-[#005C53] focus:outline-none transition-all"
+                    className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-3 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#1E5631] focus:ring-1 focus:ring-[#1E5631] focus:outline-none transition-all"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="name" className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <label htmlFor="name" className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">
                   Full Name
                 </label>
                 <div className="relative mt-1">
                   <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                    <Sparkles size={14} />
+                    <Sparkles size={12} />
                   </span>
                   <input
                     id="name"
                     type="text"
+                    required
                     placeholder="John Doe"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-3 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#005C53] focus:ring-1 focus:ring-[#005C53] focus:outline-none transition-all"
+                    className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-3 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#1E5631] focus:ring-1 focus:ring-[#1E5631] focus:outline-none transition-all"
                   />
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="gradYear" className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Graduation Year
-                </label>
-                <div className="relative mt-1">
-                  <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                    <GraduationCap size={14} />
-                  </span>
-                  <input
-                    id="gradYear"
-                    type="number"
-                    placeholder="2028"
-                    value={gradYear}
-                    onChange={(e) => setGradYear(e.target.value)}
-                    className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-3 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#005C53] focus:ring-1 focus:ring-[#005C53] focus:outline-none transition-all"
-                  />
+              {/* Show Grad Year input only in Register State */}
+              {authTab === 'register' && (
+                <div className="fade-in">
+                  <label htmlFor="gradYear" className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                    Graduation Year
+                  </label>
+                  <div className="relative mt-1">
+                    <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                      <GraduationCap size={12} />
+                    </span>
+                    <input
+                      id="gradYear"
+                      type="number"
+                      placeholder="2028"
+                      value={gradYear}
+                      onChange={(e) => setGradYear(e.target.value)}
+                      className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-3 pl-9 pr-3 text-xs text-slate-800 placeholder-slate-400 focus:border-[#1E5631] focus:ring-1 focus:ring-[#1E5631] focus:outline-none transition-all"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#005C53] px-4 py-3 text-xs font-bold text-white shadow hover:bg-[#004740] focus:outline-none transition-all disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#1E5631] px-4 py-3 text-xs font-bold text-white shadow hover:bg-[#143d22] focus:outline-none transition-all disabled:opacity-50"
               >
-                {isSubmitting ? 'Logging in...' : 'Sign In / Register'}
-                <ArrowRight size={14} />
+                {isSubmitting ? 'Authenticating...' : authTab === 'login' ? 'Sign In Bypass' : 'Register Account'}
+                <ArrowRight size={12} />
               </button>
             </form>
           </div>
