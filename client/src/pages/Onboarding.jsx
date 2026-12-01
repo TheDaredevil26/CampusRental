@@ -20,7 +20,9 @@ export default function Onboarding() {
       try {
         const res = await api.get('/auth/institutions');
         setInstitutions(res.data.institutions || []);
-        if (res.data.institutions && res.data.institutions.length > 0) {
+        if (user?.institution_id) {
+          setInstitutionId(user.institution_id);
+        } else if (res.data.institutions && res.data.institutions.length > 0) {
           setInstitutionId(res.data.institutions[0].id);
         }
       } catch (err) {
@@ -116,8 +118,9 @@ export default function Onboarding() {
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">Select Verified Campus</label>
             <select
               value={institutionId}
+              disabled={!!user?.institution_id}
               onChange={(e) => setInstitutionId(e.target.value)}
-              className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-3 px-4 mt-1.5 text-sm text-slate-800 focus:border-[#1E5631] focus:outline-none transition-all"
+              className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-3 px-4 mt-1.5 text-sm text-slate-800 focus:border-[#1E5631] focus:outline-none transition-all disabled:bg-[#F6F3EC] disabled:text-slate-600"
             >
               {institutions.length === 0 ? (
                 <option value="">No campuses found</option>

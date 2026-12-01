@@ -5,7 +5,9 @@ import passport from '../../config/passport.js';
 
 const router = express.Router();
 
-router.post('/dev-login', authController.devLogin);
+if (process.env.NODE_ENV !== 'production') {
+  router.post('/dev-login', authController.devLogin);
+}
 router.get('/me', requireAuth, authController.getMe);
 router.post('/verify-college', requireAuth, authController.verifyCollege);
 router.post('/logout', authController.logout);

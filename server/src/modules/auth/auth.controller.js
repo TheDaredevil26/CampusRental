@@ -44,6 +44,9 @@ export const verifyCollege = async (req, res, next) => {
 
 export const devLogin = async (req, res, next) => {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(403).json({ error: 'Dev login is disabled in production.' });
+    }
     const { email, name, gradYear } = req.body;
     if (!email) {
       return res.status(400).json({ error: 'Email is required for dev login.' });
@@ -112,8 +115,30 @@ export const getUserProfile = async (req, res, next) => {
 export const completeOnboarding = async (req, res, next) => {
   try {
     const { name, gradYear, institutionId } = req.body;
-    if (!name || !gradYear || !institutionId) {
-      return res.status(400).json({ error: 'Name, graduation year, and institution selection are required.' });
+    if (!name || !gradYear) {
+      return res.status(400).json({ error: 'Name and graduation year are required.' });
+    }
+
+    // Enforce domain-scoped institution binding: never trust an arbitrary institutionId from the client
+    let resolvedInstitutionId = req.user.institution_id;
+
+    if (resolvedInstitutionId) {
+      if (institutionId && institutionId !== resolvedInstitutionId) {
+        return res.status(403).json({ error: 'Cannot select an institution outside your verified email domain.' });
+      }
+    } else {
+      const emailToCheck = req.user.college_email || req.user.personal_email;
+      const details = authService.extractInstitutionDetails(emailToCheck);
+      if (!details) {
+        return res.status(403).json({ error: 'Your email domain is not authorized for campus onboarding.' });
+      }
+      const institution = await prisma.institution.findUnique({
+        where: { email_domain: details.domain }
+      });
+      if (!institution) {
+        return res.status(404).json({ error: 'Institution for your email domain not found.' });
+      }
+      resolvedInstitutionId = institution.id;
     }
 
     const updatedUser = await prisma.user.update({
@@ -121,7 +146,7 @@ export const completeOnboarding = async (req, res, next) => {
       data: {
         name,
         grad_year: parseInt(gradYear),
-        institution_id: institutionId,
+        institution_id: resolvedInstitutionId,
         profile_completed: true
       },
       include: { institution: true }
