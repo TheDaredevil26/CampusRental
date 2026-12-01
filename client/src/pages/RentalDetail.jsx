@@ -10,6 +10,8 @@ export default function RentalDetail() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [disputeComment, setDisputeComment] = useState('');
+  const [handoffTokenInput, setHandoffTokenInput] = useState('');
+  const [returnTokenInput, setReturnTokenInput] = useState('');
   const [reviewScore, setReviewScore] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [error, setError] = useState('');
@@ -301,11 +303,20 @@ export default function RentalDetail() {
                       <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Handoff Scanner Active</span>
                     </div>
 
+                    <input
+                      type="text"
+                      placeholder="Enter taker's handoff QR token"
+                      value={handoffTokenInput}
+                      onChange={(e) => setHandoffTokenInput(e.target.value)}
+                      className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-2.5 px-3 text-xs font-mono text-slate-800 focus:border-[#1E5631] focus:outline-none"
+                    />
+
                     <button
-                      onClick={() => handoffMutation.mutate(rental.handoff_qr_token)}
-                      className="w-full rounded-full bg-[#1E5631] py-3 text-xs font-bold text-white hover:bg-[#143d22] shadow transition-colors"
+                      onClick={() => handoffMutation.mutate(handoffTokenInput.trim())}
+                      disabled={!handoffTokenInput.trim() || handoffMutation.isPending}
+                      className="w-full rounded-full bg-[#1E5631] py-3 text-xs font-bold text-white hover:bg-[#143d22] shadow transition-colors disabled:opacity-50"
                     >
-                      Simulate Handoff QR Scan
+                      {handoffMutation.isPending ? 'Verifying...' : 'Verify Handoff Token'}
                     </button>
                   </div>
                 )}
@@ -371,11 +382,20 @@ export default function RentalDetail() {
                       <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Return Scanner Active</span>
                     </div>
 
+                    <input
+                      type="text"
+                      placeholder="Enter taker's return QR token"
+                      value={returnTokenInput}
+                      onChange={(e) => setReturnTokenInput(e.target.value)}
+                      className="block w-full rounded-2xl border border-[#EAE6DF] bg-white py-2.5 px-3 text-xs font-mono text-slate-800 focus:border-cyan-700 focus:outline-none"
+                    />
+
                     <button
-                      onClick={() => completeReturnMutation.mutate(rental.return_qr_token)}
-                      className="w-full rounded-full bg-cyan-700 py-3 text-xs font-bold text-white hover:bg-cyan-800 shadow transition-colors"
+                      onClick={() => completeReturnMutation.mutate(returnTokenInput.trim())}
+                      disabled={!returnTokenInput.trim() || completeReturnMutation.isPending}
+                      className="w-full rounded-full bg-cyan-700 py-3 text-xs font-bold text-white hover:bg-cyan-800 shadow transition-colors disabled:opacity-50"
                     >
-                      Simulate Return QR Scan
+                      {completeReturnMutation.isPending ? 'Verifying...' : 'Verify Return Token'}
                     </button>
                   </div>
                 )}

@@ -27,7 +27,24 @@ export const getMyTransactions = async (userId) => {
   });
 };
 
-export const getRentalTransactions = async (rentalId) => {
+export const getRentalTransactions = async (rentalId, userId) => {
+  const rental = await prisma.rental.findUnique({
+    where: { id: rentalId },
+    select: { taker_id: true, lender_id: true }
+  });
+
+  if (!rental) {
+    const err = new Error('Rental not found.');
+    err.status = 404;
+    throw err;
+  }
+
+  if (rental.taker_id !== userId && rental.lender_id !== userId) {
+    const err = new Error('Not authorized to view transactions for this rental.');
+    err.status = 403;
+    throw err;
+  }
+
   return await prisma.ledgerTransaction.findMany({
     where: { rental_id: rentalId },
     include: {

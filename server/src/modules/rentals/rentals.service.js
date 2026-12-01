@@ -137,6 +137,23 @@ export const confirmRequest = async (lenderId, rentalId) => {
     // Lock listing row
     await lockListingRow(tx, rental.listing_id);
 
+    // Prevent double-booking: check for any other confirmed or active rental on this listing with overlapping dates
+    const conflictingRental = await tx.rental.findFirst({
+      where: {
+        listing_id: rental.listing_id,
+        id: { not: rentalId },
+        status: {
+          in: ['confirmed', 'handed_off', 'active', 'return_pending']
+        },
+        requested_from: { lt: rental.requested_to },
+        requested_to: { gt: rental.requested_from }
+      }
+    });
+
+    if (conflictingRental) {
+      throw new Error('This listing already has a confirmed or active booking for overlapping dates.');
+    }
+
     const updated = await tx.rental.update({
       where: { id: rentalId },
       data: {
@@ -235,8 +252,11 @@ export const handoffRental = async (lenderId, rentalId, handoffQrToken) => {
     }
 
     const updatedRental = await prisma.$transaction(async (tx) => {
-      // Lock listing row
-      await lockListingRow(tx, rental.listing_id);
+      // Lock listing row and verify listing is currently active (not already rented out)
+      const lockedListing = await lockListingRow(tx, rental.listing_id);
+      if (lockedListing.status !== 'active') {
+        throw new Error('Listing is not currently available for handoff (already rented or paused).');
+      }
 
       // Transition state
       const updated = await tx.rental.update({
@@ -403,10 +423,15 @@ export const disputeRental = async (userId, rentalId, comment) => {
   return updated;
 };
 
-// 9. Resolve dispute (Admin action)
-export const resolveDispute = async (rentalId, resolution) => {
+// 9. Resolve dispute (Participant action)
+export const resolveDispute = async (rentalId, resolution, userId) => {
   const rental = await prisma.rental.findUnique({ where: { id: rentalId } });
   if (!rental) throw new Error('Rental not found.');
+  if (userId && rental.lender_id !== userId && rental.taker_id !== userId) {
+    const err = new Error('Not authorized to resolve this dispute.');
+    err.status = 403;
+    throw err;
+  }
   if (rental.status !== 'disputed') throw new Error('Rental is not disputed.');
 
   const updated = await prisma.$transaction(async (tx) => {
@@ -465,5 +490,5 @@ export const resolveDisputeAmicably = async (userId, rentalId) => {
   }
 
   // Amicable resolution releases escrow deposit back or settles normally
-  return await resolveDispute(rentalId, 'release_deposit');
+  return await resolveDispute(rentalId, 'release_deposit', userId);
 };

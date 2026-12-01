@@ -96,10 +96,10 @@ export const dispute = async (req, res, next) => {
 export const resolve = async (req, res, next) => {
   try {
     const { resolution } = req.body;
-    const rental = await rentalsService.resolveDispute(req.params.id, resolution);
+    const rental = await rentalsService.resolveDispute(req.params.id, resolution, req.user.id);
     res.status(200).json({ message: 'Dispute resolved.', rental });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    res.status(error.status || 400).json({ error: error.message });
   }
 };
 
@@ -119,7 +119,20 @@ export const getById = async (req, res, next) => {
       return res.status(404).json({ error: 'Rental not found.' });
     }
 
-    res.status(200).json({ rental });
+    const isTaker = rental.taker_id === req.user.id;
+    const isLender = rental.lender_id === req.user.id;
+    if (!isTaker && !isLender) {
+      return res.status(403).json({ error: 'Not authorized to view this rental.' });
+    }
+
+    // Only expose the active QR token to the taker (who displays it for the lender to scan)
+    const sanitizedRental = {
+      ...rental,
+      handoff_qr_token: isTaker && rental.status === 'confirmed' ? rental.handoff_qr_token : null,
+      return_qr_token: isTaker && rental.status === 'return_pending' ? rental.return_qr_token : null
+    };
+
+    res.status(200).json({ rental: sanitizedRental });
   } catch (error) {
     next(error);
   }
